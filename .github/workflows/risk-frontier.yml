@@ -1,0 +1,16 @@
+name: Common-nucleus exact risk frontier
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  exact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python -B releases/uam-v4/external_comparison/risk_frontier.py --self-test
+          python -B releases/uam-v4/external_comparison/risk_frontier.py > /tmp/risk-frontier.json
+          diff -u releases/uam-v4/external_comparison/RISK_FRONTIER.json /tmp/risk-frontier.json
