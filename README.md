@@ -1,6 +1,8 @@
 # Atomic Validation: Guarded Two-Axis Nuclear Binding-Energy Reconstruction
 
 <!-- latest-research-navigation:start -->
+**[29 December — matched risk-aware model selection](releases/uam-v4/external_comparison/RISK_FRONTIER.md).** UAM and FRDM each win different error metrics on the same 3,448 nuclei. A declared MAE-plus-quadratic-risk objective has an exact crossover near 0.00171673 (keV/A)^-1. An illustrative bounded-error box yields an ambiguity band; independent tail limits remain mandatory when declared. [Exact decision frontier](releases/uam-v4/external_comparison/RISK_FRONTIER.json). Retrospective summary audit, not a new empirical trial.
+
 
 **Company vision — Celextrix Private Limited:** [A coherence-based civilization](https://github.com/Parveen117/Parveen117/blob/main/VISION.md). This vision grows from the framework's existing mathematical results, documented physics models, executable trust certificates and applications. [Working foundations, reproduction and the path to engineering](https://github.com/Parveen117/Parveen117/blob/main/VISION.md#working-foundations-today) · Read the evidence as well as the future scenes.
 
