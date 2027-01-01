@@ -33,12 +33,16 @@ def eligible(row, p99_cap, max_cap):
     if p99_cap<0 or max_cap<0: raise ValueError("negative tail limit")
     return row["p99_absolute_residual_keV_per_A"]<=p99_cap and row["maximum_absolute_residual_keV_per_A"]<=max_cap
 
-def run():
+def load_summary():
     raw=SOURCE.read_bytes()
     data=json.loads(raw,parse_float=F)
     u,f=data["uam_v4"],data["frdm2012"]
     if data["status"]!="COMMON_NUCLEUS_COMPARISON_COMPLETE" or u["count"]!=f["count"] or u["count"]!=data["common_nucleus_count"]:
         raise ValueError("unmatched benchmark")
+    return raw,u,f
+
+def run():
+    raw,u,f=load_summary()
     out=[]
     for eps in (F(0),F(1,100)):
         x=assess(u,f,eps)
@@ -63,10 +67,66 @@ def self_test():
     for weight in (box["robust_uam_below"],box["robust_frdm_above"]):
         assert choose(box,weight)["decision"]=="WITHHOLD_SELECTION"
 
-if __name__=="__main__":
-    import sys
-    if "--self-test" in sys.argv:
+def recognition_selection(weight,eps,p99_cap,max_cap,*,rkf_checkout):
+    """Apply the shared typed box reader to the existing matched cost decision."""
+    from rkf_representation import load_representation
+    weight,eps,p99_cap,max_cap=map(F,(weight,eps,p99_cap,max_cap))
+    if weight<0 or p99_cap<0 or max_cap<0:
+        raise ValueError("negative weight or tail limit")
+    raw,u,f=load_summary()
+    frontier=assess(u,f,eps)
+    conventional=choose(frontier,weight)
+    revision,rep=load_representation(rkf_checkout)
+    unit="keV/A"
+    # Explicit unit conversion: multiply squared nonnegative RMSE by
+    # caller-supplied inverse-unit risk weight before making a linear view.
+    axes=tuple(rep.Axis(name,unit) for name in
+               ("uam_mae","frdm_mae","uam_weighted_mse","frdm_weighted_mse"))
+    carrier=rep.Schema("matched-nucleus-risk-cost",axes)
+    target=rep.make_view(carrier,"cost-difference",(rep.Axis("uam_minus_frdm",unit),),
+                         ((1,-1,1,-1),))
+    a,b=u["mae_keV_per_A"],f["mae_keV_per_A"]
+    r,s=u["rmse_keV_per_A"],f["rmse_keV_per_A"]
+    bounds=((a-eps,a+eps),(b-eps,b+eps),
+            (weight*(r-eps)**2,weight*(r+eps)**2),
+            (weight*(s-eps)**2,weight*(s+eps)**2))
+    lo,hi=rep.box_read(target,bounds)[0]
+    decision="UAM_V4" if hi<0 else "FRDM2012" if lo>0 else "WITHHOLD_SELECTION"
+    if [lo,hi]!=conventional["difference_range"] or decision!=conventional["decision"]:
+        raise RuntimeError("RKF and existing frontier disagree")
+    tails={"UAM_V4":eligible(u,p99_cap,max_cap),"FRDM2012":eligible(f,p99_cap,max_cap)}
+    return {"engine_revision":revision,"source_byte_sha256":sha256(raw).hexdigest(),
+            "common_nucleus_count":u["count"],"weight":weight,"metric_error":eps,
+            "difference_range_keV_per_A":[lo,hi],"cost_decision":decision,
+            "tail_limits_keV_per_A":{"p99":p99_cap,"maximum":max_cap},
+            "tail_eligibility":tails,
+            "cost_selection_with_tail_gate":decision if tails.get(decision,False) else "WITHHOLD_SELECTION",
+            "evidence_class":"RETROSPECTIVE_MATCHED_SUMMARY"}
+
+def main():
+    import argparse
+    cli=argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--self-test",action="store_true")
+    cli.add_argument("--rkf-checkout")
+    cli.add_argument("--weight",type=F)
+    cli.add_argument("--epsilon",type=F)
+    cli.add_argument("--p99-cap",type=F)
+    cli.add_argument("--maximum-cap",type=F)
+    args=cli.parse_args()
+    params=(args.weight,args.epsilon,args.p99_cap,args.maximum_cap)
+    if args.rkf_checkout:
+        if args.self_test or any(x is None for x in params):
+            cli.error("RKF selection requires explicit weight, epsilon and both tail caps")
+        out=recognition_selection(*params,rkf_checkout=args.rkf_checkout)
+    elif any(x is not None for x in params):
+        cli.error("selection parameters require --rkf-checkout")
+    elif args.self_test:
         self_test()
         print("PASS: exact risk crossover, ambiguity band and tail controls")
+        return
     else:
-        print(json.dumps(run(),default=str,indent=2,sort_keys=True))
+        out=run()
+    print(json.dumps(out,default=str,indent=2,sort_keys=True))
+
+if __name__=="__main__":
+    main()
