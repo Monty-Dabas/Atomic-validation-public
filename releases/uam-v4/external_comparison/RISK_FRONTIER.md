@@ -25,3 +25,31 @@ python -B releases/uam-v4/external_comparison/risk_frontier.py
 ```
 
 [Exact frontier](RISK_FRONTIER.json) · [Frozen source summary](uam_v4_vs_frdm2012_summary.json).
+
+## 1 January — shared recognition-engine interface
+
+Use a trusted [canonical RKF checkout at 836b3e3](https://github.com/Monty-Dabas/Recognition-Kernel-Framework/tree/836b3e3b48605492ac3c52ea80b1e18ba8af4a9b)
+and explicitly declare the cost weight, illustrative bound width and both
+independent tail caps:
+
+```sh
+python3.12 -B releases/uam-v4/external_comparison/risk_frontier.py \
+  --rkf-checkout /path/to/rkf --weight 0.002 --epsilon 0.01 \
+  --p99-cap 80 --maximum-cap 200
+```
+
+The existing matched-summary loader and frontier admission rule remain in
+place. The canonical typed representation reads the sharp cost difference
+from the four box coordinates: the two MAEs and two risk-weighted squared
+RMSE terms (explicitly converted to the common keV/A unit). It compares
+exactly against the existing frontier's decision, including equality HOLD;
+a disagreement refuses. Tail eligibility is still evaluated by the existing
+separate gate on the frozen summary. The combined report withholds if the
+cost-selected model violates either declared cap; it does not silently
+substitute the other model. At weight zero the cost favors UAM but these
+illustrative tail caps withhold it; at 0.002 FRDM wins and passes both caps.
+
+This is a historical matched-summary decision interface, not new nuclear
+predictions, statistical confidence intervals, live measurements or physical
+validation; the four-coordinate error box and tail caps are caller choices.
+The no-argument report and its frozen JSON remain byte-identical.
