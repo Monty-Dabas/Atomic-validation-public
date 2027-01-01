@@ -1,6 +1,8 @@
 # Atomic Validation: Guarded Two-Axis Nuclear Binding-Energy Reconstruction
 
 <!-- latest-research-navigation:start -->
+**[1 January — shared recognition-engine model selection](releases/uam-v4/external_comparison/RISK_FRONTIER.md#1-january--shared-recognition-engine-interface).** Use the existing matched-nucleus cost frontier through the canonical typed engine, with explicit error bounds and independent tail limits. No new nuclear predictions or empirical evidence.
+
 **[29 December — matched risk-aware model selection](releases/uam-v4/external_comparison/RISK_FRONTIER.md).** UAM and FRDM each win different error metrics on the same 3,448 nuclei. A declared MAE-plus-quadratic-risk objective has an exact crossover near 0.00171673 (keV/A)^-1. An illustrative bounded-error box yields an ambiguity band; independent tail limits remain mandatory when declared. [Exact decision frontier](releases/uam-v4/external_comparison/RISK_FRONTIER.json). Retrospective summary audit, not a new empirical trial.
 
 <!-- application-interpretation:start -->
