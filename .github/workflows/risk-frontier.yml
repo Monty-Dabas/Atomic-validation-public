@@ -14,3 +14,15 @@ jobs:
           python -B releases/uam-v4/external_comparison/risk_frontier.py --self-test
           python -B releases/uam-v4/external_comparison/risk_frontier.py > /tmp/risk-frontier.json
           diff -u releases/uam-v4/external_comparison/RISK_FRONTIER.json /tmp/risk-frontier.json
+      - uses: actions/checkout@v4
+        with:
+          repository: Monty-Dabas/Recognition-Kernel-Framework
+          ref: 836b3e3b48605492ac3c52ea80b1e18ba8af4a9b
+          path: pinned-rkf
+          persist-credentials: false
+      - run: python -m pip install numpy==2.3.5
+      - env:
+          ATOMIC_RKF_ROOT: ${{ github.workspace }}/pinned-rkf
+        run: |
+          python -B -m unittest discover -s releases/uam-v4/external_comparison -p test_rkf_risk_interface.py
+          python -OB -m unittest discover -s releases/uam-v4/external_comparison -p test_rkf_risk_interface.py
